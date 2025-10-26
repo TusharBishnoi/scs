@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sleepless Coding Saga</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+ 
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header>
+            <h1>Sleepless Coding Saga</h1>
+            <p>Your personal AI shopping assistant.</p>
+        </header>
+
+        <!-- Search Bar -->
+        <div class="search-container">
+            <input 
+                type="text" 
+                id="search-query"
+                placeholder="e.g., 'Best noise-canceling headphones under $300'"
+            >
+            <button id="search-button">
+                <!-- Search Icon SVG -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Status Message (for loading or initial prompt) -->
+        <div id="status-message">
+            <p>Enter a query to find the best products for your needs.</p>
+        </div>
+
+        <!-- Results Grid -->
+        <div id="results-grid">
+            <!-- Product cards will be dynamically inserted here by JavaScript -->
+        </div>
+
+    </div>
+
+    <script src="script.js">
+    </script>
+</body>
+</html>
