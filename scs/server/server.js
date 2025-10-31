@@ -9,7 +9,9 @@ dotenv.config();
 const app = express();
 const port = 3000;
 
-const outputNumber = 3;
+const outputNumber = 4;
+let start = 0;
+let end = 0;
 
 app.use(cors());
 app.use(express.json());
@@ -24,13 +26,18 @@ async function googleOutput(summary) {
         model: "gemini-2.5-flash",
         contents: `${prePrompt} ${summary}`,
     });
-    console.log(response.text);
+    //console.log(response.text);
+    console.log("gemini done");
+    end = Date.now();
+    const time= (end - start)/1000;
+    console.log(`took ${time}`);
     return response.text;
 }
 
 async function serpapiExtraction(prompt) {
     try {
 
+        start = Date.now();
         let data = await new Promise((resolve, reject) => {
             getJson({
                 engine: "google_shopping_light",
@@ -85,6 +92,7 @@ async function fireCrawlScrap(product_URL) {
         const data = await response.json();
 
         const summary = data.data.summary;
+        console.log(summary);
         console.log("firecrawl done")
         return summary;
 
@@ -94,37 +102,47 @@ async function fireCrawlScrap(product_URL) {
 }
 
 app.post('/api/generate', async (req, res) => {
-
+  try {
     const prompt = req.body.prompt;
 
-    rawDataArray = await serpapiExtraction(prompt);
-    const outputs = [];
-
-    for(let i = 0; i < rawDataArray.length; i++) {
-
-        const link = rawDataArray[i].product_link;
-
-        const summary = await fireCrawlScrap(link);
-        const goutput = await googleOutput(summary);
-        
-        
-        const [before, after] = goutput.split('breakpoint');
-
-
-        outputs.push({
-            title: rawDataArray[i].title,
-            image_link: rawDataArray[i].thumbnail,
-            summary: before,
-            usecase: after,
-            price: rawDataArray[i].price,
-            rating: rawDataArray[i].rating,
-            source: rawDataArray[i].source
-        });
-  
+    const rawDataArray = await serpapiExtraction(prompt);
+    if (!rawDataArray || rawDataArray.length === 0) {
+      return res.status(404).json({ error: "No shopping data found" });
     }
 
-    res.json(outputs);
+    const outputs = await Promise.all(
+      rawDataArray.map(async (item, i) => {
+        try {
+          console.log(`processing product ${i + 1}/${rawDataArray.length}`);
+          
+          const summary = await fireCrawlScrap(item.product_link);
+          if (!summary) throw new Error("No summary generated");
 
+          const goutput = await googleOutput(summary);
+          const [before, after] = goutput.split('breakpoint');
+
+          return {
+            title: item.title,
+            image_link: item.thumbnail,
+            summary: before?.trim() || "",
+            usecase: after?.trim() || "",
+            price: item.price,
+            rating: item.rating,
+            source: item.source
+          };
+        } catch (error) {
+          console.error(`Error processing ${item.title}:`, error.message);
+          return null;
+        }
+      })
+    );
+
+    res.json(outputs.filter(Boolean));
+
+  } catch (error) {
+    console.error("Error in /api/generate:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
 });
 
 app.listen(port, () => {
